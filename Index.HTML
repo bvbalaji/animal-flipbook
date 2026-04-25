@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animal Flipbook</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #fdf6ec;
+      --warm-tan: #c8a96e;
+      --dark-tan: #9a7042;
+      --text-dark: #3d2d0f;
+      --text-mid: #7c5c2a;
+      --text-light: #b8945a;
+      --domestic-bg: #fff7d6;
+      --domestic-badge: #fde68a;
+      --domestic-badge-text: #92400e;
+      --wild-bg: #edfdf4;
+      --wild-badge: #bbf7d0;
+      --wild-badge-text: #065f46;
+      --page-shadow: 8px 8px 32px rgba(0,0,0,0.18);
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 60% 20%, #f5e6c8 0%, #e8d5a8 40%, #d4b87a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Nunito', sans-serif;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* Decorative background spots */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 10% 90%, rgba(255,255,255,0.18) 0%, transparent 40%),
+        radial-gradient(circle at 90% 10%, rgba(255,255,255,0.14) 0%, transparent 35%);
+      pointer-events: none;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      position: relative;
+    }
+
+    header h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2.2rem, 6vw, 3.4rem);
+      color: #5c3d0a;
+      letter-spacing: 1px;
+      text-shadow: 2px 3px 0px rgba(0,0,0,0.1);
+    }
+
+    header p {
+      font-size: 1rem;
+      color: #8a6030;
+      margin-top: 0.4rem;
+      font-weight: 600;
+    }
+
+    /* Filter tabs */
+    #tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 2rem;
+    }
+
+    .tab {
+      padding: 8px 22px;
+      border-radius: 30px;
+      border: 2px solid #c8a96e;
+      background: rgba(255,255,255,0.5);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #7c5c2a;
+      letter-spacing: 0.5px;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+
+    .tab:hover { background: rgba(255,255,255,0.75); }
+
+    .tab.active {
+      background: #f59e0b;
+      color: #78350f;
+      border-color: #d97706;
+      box-shadow: 0 3px 10px rgba(217,119,6,0.3);
+    }
+
+    /* Book container */
+    #book-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    #book {
+      position: relative;
+      width: 300px;
+      height: 400px;
+    }
+
+    /* Stacked pages effect */
+    #book::before, #book::after {
+      content: '';
+      position: absolute;
+      background: #f5ead5;
+      border-radius: 4px 16px 16px 4px;
+      border: 1.5px solid #ddc898;
+    }
+    #book::before {
+      inset: 6px -6px -6px 6px;
+      z-index: 0;
+      opacity: 0.6;
+    }
+    #book::after {
+      inset: 3px -3px -3px 3px;
+      z-index: 1;
+      opacity: 0.8;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: var(--cream);
+      border-radius: 4px 16px 16px 4px;
+      border: 1.5px solid #ddc898;
+      box-shadow: var(--page-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.4rem 1.2rem 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: rotateY(-8deg) scale(0.97);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      overflow: hidden;
+    }
+
+    .page.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: rotateY(0deg) scale(1);
+    }
+
+    /* Spine */
+    .page .spine {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 20px;
+      background: linear-gradient(to right, #a07840, #d4a060, #b88040, #a07840);
+      border-radius: 4px 0 0 4px;
+      z-index: 3;
+    }
+
+    /* Horizontal lines like notebook paper */
+    .page .lines {
+      position: absolute;
+      left: 20px; right: 0; top: 0; bottom: 0;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 39px,
+        rgba(200, 169, 110, 0.18) 39px,
+        rgba(200, 169, 110, 0.18) 40px
+      );
+      border-radius: 0 16px 16px 0;
+      pointer-events: none;
+    }
+
+    .page-content {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .category-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 30px;
+      margin-bottom: 10px;
+    }
+
+    .domestic .category-badge {
+      background: var(--domestic-badge);
+      color: var(--domestic-badge-text);
+    }
+
+    .wild .category-badge {
+      background: var(--wild-badge);
+      color: var(--wild-badge-text);
+    }
+
+    .animal-emoji {
+      font-size: 76px;
+      line-height: 1;
+      margin: 6px 0 12px;
+      display: block;
+      animation: bop 2.8s ease-in-out infinite;
+    }
+
+    @keyframes bop {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+
+    .animal-name {
+      font-family: 'Fredoka One', cursive;
+      font-size: 28px;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+    }
+
+    .animal-type-label {
+      font-size: 11px;
+      color: var(--text-light);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .animal-desc {
+      font-size: 13px;
+      color: var(--text-mid);
+      line-height: 1.6;
+      text-align: center;
+      padding: 0 6px;
+    }
+
+    .fun-fact {
+      margin-top: auto;
+      padding-top: 10px;
+      width: 100%;
+      background: rgba(255, 245, 200, 0.7);
+      border: 1.5px dashed #e0c06a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #6b4c1e;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .fun-fact strong {
+      color: #b45309;
+      font-weight: 800;
+    }
+
+    .page-num {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-light);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    /* Navigation arrows (side) */
+    .nav-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid #c8a96e;
+      background: rgba(255,255,255,0.7);
+      cursor: pointer;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+      color: #6b4c1e;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      user-select: none;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: #fde68a;
+      transform: scale(1.1);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    /* Bottom counter */
+    #counter {
+      font-family: 'Fredoka One', cursive;
+      font-size: 17px;
+      color: #7c5c2a;
+      text-align: center;
+      margin-top: 1.2rem;
+    }
+
+    #hint {
+      font-size: 12px;
+      color: #a07840;
+      text-align: center;
+      margin-top: 0.5rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    /* Keyboard navigation support */
+    @media (max-width: 480px) {
+      #book { width: 260px; height: 360px; }
+      .animal-emoji { font-size: 64px; }
+      .animal-name { font-size: 24px; }
+      #book-wrap { gap: 12px; }
+      .nav-btn { width: 40px; height: 40px; font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🐾 Animal Flipbook</h1>
+    <p>Discover domestic &amp; wild animals — flip the pages!</p>
+  </header>
+
+  <div id="tabs">
+    <div class="tab active" onclick="setFilter('all')">All Animals</div>
+    <div class="tab" onclick="setFilter('domestic')">🏠 Domestic</div>
+    <div class="tab" onclick="setFilter('wild')">🌿 Wild</div>
+  </div>
+
+  <div id="book-wrap">
+    <button class="nav-btn" id="prev" onclick="prev()" aria-label="Previous animal">&#8592;</button>
+    <div id="book" aria-live="polite" aria-label="Animal flipbook"></div>
+    <button class="nav-btn" id="next" onclick="next()" aria-label="Next animal">&#8594;</button>
+  </div>
+
+  <div id="counter">1 / 12</div>
+  <div id="hint">Use arrow keys or buttons to flip &nbsp;&#x270D;</div>
+
+  <script>
+    const ANIMALS = [
+      { emoji:"🐕", name:"Dog",      type:"domestic", desc:"The oldest domesticated animal on Earth — loyal, clever, and endlessly loving companions.", fact:"Dogs can learn over 150 words and can count up to five!" },
+      { emoji:"🐈", name:"Cat",      type:"domestic", desc:"Independent, curious, and graceful pets loved by millions across the world.", fact:"Cats spend about 70% of their lives sleeping." },
+      { emoji:"🐄", name:"Cow",      type:"domestic", desc:"Gentle bovines raised on farms for milk, meat, and leather worldwide.", fact:"Cows have best friends and get stressed when separated from them!" },
+      { emoji:"🐓", name:"Chicken",  type:"domestic", desc:"One of the most common farm birds, kept for eggs, meat, and even as pets.", fact:"Chickens can remember and recognise over 100 different faces." },
+      { emoji:"🐑", name:"Sheep",    type:"domestic", desc:"Fluffy farm animals prized for their soft wool and gentle temperament.", fact:"Sheep can recognise up to 50 other sheep faces for years." },
+      { emoji:"🐇", name:"Rabbit",   type:"domestic", desc:"Soft, social pets that love to hop, explore, and be cuddled.", fact:"Rabbits cannot vomit — their digestive system is entirely one-way!" },
+      { emoji:"🦁", name:"Lion",     type:"wild",     desc:"The iconic king of the African savanna — social, powerful, and majestic.", fact:"A lion's roar can be heard up to 8 kilometres away." },
+      { emoji:"🐘", name:"Elephant", type:"wild",     desc:"Earth's largest land animal, famous for its incredible memory and empathy.", fact:"Elephants are the only animals known that truly cannot jump." },
+      { emoji:"🦊", name:"Fox",      type:"wild",     desc:"Cunning and agile hunters that thrive in forests, deserts, and cities alike.", fact:"Foxes use Earth's magnetic field to accurately locate prey underground!" },
+      { emoji:"🐺", name:"Wolf",     type:"wild",     desc:"Pack hunters of the wild — intelligent, loyal to family, and built for endurance.", fact:"Wolves can smell prey from over 1.5 kilometres away." },
+      { emoji:"🦒", name:"Giraffe",  type:"wild",     desc:"The tallest animal on land, browsing treetops with its legendary long neck.", fact:"A giraffe's tongue is up to 50 cm long — and it's dark blue!" },
+      { emoji:"🐧", name:"Penguin",  type:"wild",     desc:"Flightless birds of the southern hemisphere that swim with extraordinary speed.", fact:"Penguins propose to their mates by gifting a carefully chosen pebble." },
+    ];
+
+    let filter = 'all';
+    let idx = 0;
+    let pages = [];
+
+    function setFilter(f) {
+      filter = f;
+      idx = 0;
+      document.querySelectorAll('.tab').forEach((t, i) => {
+        t.classList.toggle('active', ['all','domestic','wild'][i] === f);
+      });
+      rebuild();
+    }
+
+    function rebuild() {
+      const book = document.getElementById('book');
+      book.innerHTML = '';
+      pages = ANIMALS.filter(a => filter === 'all' || a.type === filter);
+
+      pages.forEach((a, i) => {
+        const pg = document.createElement('div');
+        pg.className = `page ${a.type}${i === idx ? ' active' : ''}`;
+        pg.innerHTML = `
+          <div class="spine"></div>
+          <div class="lines"></div>
+          <div class="page-content">
+            <div class="category-badge">${a.type === 'domestic' ? '🏠 Domestic' : '🌿 Wild'}</div>
+            <span class="animal-emoji">${a.emoji}</span>
+            <div class="animal-name">${a.name}</div>
+            <div class="animal-desc">${a.desc}</div>
+            <div class="fun-fact"><strong>Fun fact:</strong> ${a.fact}</div>
+            <div class="page-num">${i + 1} / ${pages.length}</div>
+          </div>
+        `;
+        book.appendChild(pg);
+      });
+
+      update();
+    }
+
+    function update() {
+      document.querySelectorAll('.page').forEach((p, i) => {
+        p.classList.toggle('active', i === idx);
+      });
+      document.getElementById('counter').textContent = `${idx + 1} / ${pages.length}`;
+      document.getElementById('prev').disabled = idx === 0;
+      document.getElementById('next').disabled = idx === pages.length - 1;
+    }
+
+    function prev() { if (idx > 0) { idx--; update(); } }
+    function next() { if (idx < pages.length - 1) { idx++; update(); } }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') prev();
+      if (e.key === 'ArrowRight') next();
+    });
+
+    rebuild();
+  </script>
+</body>
+</html>
